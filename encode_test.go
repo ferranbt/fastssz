@@ -143,6 +143,38 @@ func TestUnmarshalDynamic(t *testing.T) {
 		})
 		require.Equal(t, ErrSize, err)
 	}
+
+	{
+		// a zero first offset is invalid even when the buffer holds
+		// only the offset itself
+		buf := []byte{}
+		buf = WriteOffset(buf, 0)
+
+		num, err := DecodeDynamicLength(buf, 10)
+		require.NoError(t, err)
+
+		err = UnmarshalDynamic(buf, num, func(i uint64, b []byte) error {
+			return nil
+		})
+		require.Equal(t, ErrSize, err)
+
+		var slice [][]byte
+		err = UnmarshalDynamicSliceWithCallback(&slice, buf, 10, func(indx uint64, b []byte) error {
+			return nil
+		})
+		require.Equal(t, ErrSize, err)
+	}
+
+	{
+		// an empty list is encoded as zero bytes
+		num, err := DecodeDynamicLength([]byte{}, 10)
+		require.NoError(t, err)
+
+		err = UnmarshalDynamic([]byte{}, num, func(i uint64, b []byte) error {
+			return nil
+		})
+		require.NoError(t, err)
+	}
 }
 
 func TestReadOffset_ValidFirstOffset(t *testing.T) {

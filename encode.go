@@ -286,7 +286,9 @@ func UnmarshalDynamic(src []byte, length uint64, f func(indx uint64, b []byte) e
 	size := uint64(len(src))
 
 	if length == 0 {
-		if size != 0 && size != 4 {
+		// An empty list is encoded as zero bytes. A non-empty buffer that decodes
+		// to zero items has a first offset of zero, which is invalid.
+		if size != 0 {
 			return ErrSize
 		}
 		return nil
