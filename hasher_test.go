@@ -1,6 +1,8 @@
 package ssz
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"testing"
 
@@ -24,6 +26,8 @@ func TestDepth(t *testing.T) {
 		{9, 4},
 		{16, 4},
 		{1024, 10},
+		{1<<32 + 1, 33},
+		{1<<40 + 1, 41},
 	}
 	for _, c := range cases {
 		if depth := getDepth(c.Num); depth != c.Res {
@@ -49,11 +53,38 @@ func TestNextPowerOfTwo(t *testing.T) {
 		{10, 16},
 		{11, 16},
 		{13, 16},
+		{1<<32 + 1, 1 << 33},
+		{1<<40 + 1, 1 << 41},
 	}
 	for _, c := range cases {
 		if next := nextPowerOfTwo(c.Num); uint64(next) != c.Res {
 			t.Fatalf("num %d, expected %d but found %d", c.Num, c.Res, next)
 		}
+	}
+}
+
+func TestMerkleizeLimitAbove32Bits(t *testing.T) {
+	// One chunk under a limit of 2^32 + 1 chunks sits in a tree of depth 33.
+	limit := uint64(1<<32 + 1)
+	leaf := make([]byte, 32)
+	leaf[0] = 0x01
+
+	expected := leaf
+	for i := 0; i < 33; i++ {
+		sum := sha256.Sum256(append(append([]byte{}, expected...), zeroHashes[i][:]...))
+		expected = sum[:]
+	}
+	length := make([]byte, 32)
+	length[0] = 0x01
+	sum := sha256.Sum256(append(append([]byte{}, expected...), length...))
+	expected = sum[:]
+
+	h := NewHasher()
+	indx := h.Index()
+	h.AppendBytes32(leaf)
+	h.MerkleizeWithMixin(indx, 1, limit)
+	if !bytes.Equal(h.Hash(), expected) {
+		t.Fatalf("expected %x but found %x", expected, h.Hash())
 	}
 }
 

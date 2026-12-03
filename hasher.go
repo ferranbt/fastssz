@@ -345,6 +345,7 @@ func nextPowerOfTwo(v uint64) uint {
 	v |= v >> 4
 	v |= v >> 8
 	v |= v >> 16
+	v |= v >> 32
 	v++
 	return uint(v)
 }
