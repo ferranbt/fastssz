@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/bits"
 	"sort"
 
 	"github.com/minio/sha256-simd"
@@ -165,8 +166,14 @@ func getPosAtLevel(index int, level int) bool {
 }
 
 // Returns the length of the path to a node represented by its generalized index.
+// The length is the position of the leading bit. A float64 logarithm rounds it up
+// for indices just below a power of two, from 2^49-1 upward.
 func getPathLength(index int) int {
-	return int(math.Log2(float64(index)))
+	if index < 1 {
+		// no node has an index below 1
+		return -1
+	}
+	return bits.Len(uint(index)) - 1
 }
 
 // Returns the generalized index for a node's sibling.
