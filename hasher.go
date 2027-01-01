@@ -266,6 +266,9 @@ func (h *Hasher) Index() int {
 
 // Merkleize is used to merkleize the last group of the hasher
 func (h *Hasher) Merkleize(indx int) {
+	// right-pad the packed values of a vector of basic types to full chunks
+	h.FillUpTo32()
+
 	// merkleizeImpl will expand the `input` by 32 bytes if some hashing depth
 	// hits an odd chunk length. But if we're at the end of `h.buf` already,
 	// appending to `input` will allocate a new buffer, *not* expand `h.buf`,
